@@ -23,6 +23,7 @@ option(KEEPSAKE_WITH_WOLFRAM "Build the wolfram-backed OAuth/sync layer" ON)
 set(KEEPSAKE_SOURCES
     src/main.cpp
     src/util/xdg.cpp
+    src/support/support_notice.cpp
     src/util/time.cpp
     src/util/sha256.cpp
     src/identity/identity.cpp
@@ -86,6 +87,7 @@ endfunction()
 
 keepsake_add_test(quest_test src/quest/quest.cpp)
 keepsake_add_test(version_test)
+keepsake_add_test(support_notice_test src/support/support_notice.cpp src/util/xdg.cpp)
 keepsake_add_test(character_test src/entity/character.cpp)
 keepsake_add_test(combat_test src/combat/combat.cpp src/entity/character.cpp)
 keepsake_add_test(json_test src/save/json.cpp)
