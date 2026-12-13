@@ -92,6 +92,8 @@ const std::vector<NpcDef> &npcRegistry() {
                   "of practice.",
                   {
                       topic("Tell me about the keepers.", "keepers"),
+                      topic("Is there anything else that needs looking at?",
+                            "tower", "", "quest.the_bell.complete"),
                       topic("About the tally marks on the well.", "tally",
                             "watcher.tally", "topic.tally",
                             {"topic.tally"}),
@@ -373,6 +375,8 @@ const std::vector<NpcDef> &npcRegistry() {
                   {
                       topic("Yes. Edda Harrow.", "edda_reaction"),
                       topic("Why are you here?", "explain"),
+                      topic("Hold up the locket.", "locket_name",
+                            "locket.taught"),
                       topic("I didn't come to talk.", ""),
                   }},
                  {"edda_reaction",

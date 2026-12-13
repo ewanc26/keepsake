@@ -301,8 +301,8 @@ int main() {
         Progress progress;
         keepsake::quest::setFlag(progress, "watcher.tally");
         // start -> "Ask about something else." (5) -> hub; the tally topic
-        // is hub option 2 here (keepers is 1); then back to hub and quit.
-        std::istringstream in("5\n2\n1\n7\n");
+        // is hub option 3 here (keepers and "anything else" come first).
+        std::istringstream in("5\n3\n1\n8\n");
         std::ostringstream out;
         run(*watcher, player, progress, in, out);
         CHECK(keepsake::quest::hasFlag(progress, "topic.tally"));
@@ -345,6 +345,45 @@ int main() {
         CHECK(openingNode(*thing, named)->id == "start_named");
         Progress plain;
         CHECK(openingNode(*thing, plain)->id == "start");
+    }
+
+    // No stage of progress hides a path the player needs: with the
+    // undercroft cleared the Watcher still lets the bell quest be started
+    // (the hub's "anything else" topic), and after the secret quest the
+    // Nameless Thing still offers the locket to a player who taught it.
+    {
+        const NpcDef *watcher = findNpcDef("watcher");
+        Character player;
+        Progress progress;
+        keepsake::quest::setFlag(progress, "quest.keep_cleared.complete");
+        // cleared -> hub (2), tower topic (2), "I'll see about the bell."
+        std::istringstream in("2\n2\n1\n");
+        std::ostringstream out;
+        run(*watcher, player, progress, in, out);
+        CHECK(keepsake::quest::hasFlag(progress, "quest.the_bell.started"));
+
+        // Once the bell is done the topic is gone.
+        Progress done;
+        keepsake::quest::setFlag(done, "quest.the_bell.complete");
+        std::istringstream in2("5\n8\n");
+        std::ostringstream out2;
+        Character other;
+        run(*watcher, other, done, in2, out2);
+        CHECK(out2.str().find("anything else that needs looking at") ==
+              std::string::npos);
+
+        const NpcDef *thing = findNpcDef("nameless_thing");
+        Progress named;
+        keepsake::quest::setFlag(named, "quest.the_struck_name.complete");
+        keepsake::quest::setFlag(named, "locket.taught");
+        std::istringstream in3("3\n1\n1\n");
+        std::ostringstream out3;
+        Character third;
+        run(*thing, third, named, in3, out3);
+        CHECK(out3.str().find("Hold up the locket.") != std::string::npos);
+        CHECK(out3.str().find("the one thing down here I cannot wear") !=
+              std::string::npos);
+        CHECK(keepsake::quest::hasFlag(named, "quest.the_nameless.complete"));
     }
 
     std::cout << "dialogue_test " << (g_failures ? "FAILED" : "OK") << "\n";

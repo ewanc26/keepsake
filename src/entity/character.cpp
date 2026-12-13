@@ -88,9 +88,8 @@ const std::vector<ItemDef> &itemRegistry() {
         {"note.ringers_log", "ringer's log",
          "Entries for the bell, one for each ringing. The hand grows "
          "shakier as the pages go on. The last entry reads: 'Rang for the "
-         "dead. Rang for the ones who did not come back. Rang until there "
-         "was nobody left to be rung for, then kept the rope in my hands "
-         "a while.'", false, 0, 0, 0, true},
+         "ones who did not come back. Rang until there was nobody left "
+         "to ring for, and then held the rope a while.'", false, 0, 0, 0, true},
         {"whetstone", "whetstone",
          "A flat grey stone, dished by long use. It would put an edge on "
          "something that has lost one.", false, 0, 0, 0},

@@ -405,9 +405,9 @@ int main() {
         CHECK(keepsake::quest::hasFlag(progress, "known.courtyard"));
         CHECK(!keepsake::quest::hasFlag(progress, "known.gatehouse"));
         std::string text = out.str();
-        size_t first = text.find("a shape you could walk blind");
+        size_t first = text.find("walk the yard blind");
         CHECK(first != std::string::npos);
-        CHECK(text.find("a shape you could walk blind", first + 1) ==
+        CHECK(text.find("walk the yard blind", first + 1) ==
               std::string::npos);
     }
 
