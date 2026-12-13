@@ -33,6 +33,7 @@ set(KEEPSAKE_SOURCES
     src/save/bundle.cpp
     src/sync/local_record_store.cpp
     src/world/world.cpp
+    src/world/room_detail.cpp
     src/entity/character.cpp
     src/combat/combat.cpp
     src/dialogue/dialogue.cpp
@@ -101,12 +102,14 @@ keepsake_add_test(dialogue_test
 keepsake_add_test(identity_test
     src/identity/identity.cpp src/util/sha256.cpp src/save/json.cpp
     src/util/xdg.cpp)
-keepsake_add_test(world_test src/world/world.cpp src/quest/quest.cpp)
+keepsake_add_test(world_test src/world/world.cpp
+    src/world/room_detail.cpp src/quest/quest.cpp)
 keepsake_add_test(sha256_test src/util/sha256.cpp)
 # ui::run needs no save backend (RecordStore is stubbed in the test) and no
 # sync/ implementation, despite including record_store.hpp.
 keepsake_add_test(ui_test
-    src/ui/terminal.cpp src/world/world.cpp src/quest/quest.cpp
+    src/ui/terminal.cpp src/world/world.cpp src/world/room_detail.cpp
+    src/quest/quest.cpp
     src/entity/character.cpp src/combat/combat.cpp
     src/dialogue/dialogue.cpp)
 keepsake_add_test(local_record_store_test

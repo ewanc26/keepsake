@@ -109,11 +109,26 @@ int main() {
     // preserves, and callers iterate the whole list (the quest log, the
     // broadcast snapshot) so a trailing side quest never disturbs them.
     {
-        CHECK(allQuests().size() == 4);
+        CHECK(allQuests().size() == 5);
         CHECK(allQuests()[0].id == "keep_cleared");
         CHECK(allQuests()[1].id == "the_keepsake");
         CHECK(allQuests()[2].id == "the_nameless");
         CHECK(allQuests()[3].id == "the_bell");
+        // The secret side quest trails the rest and is the only secret one.
+        CHECK(allQuests()[4].id == "the_struck_name");
+        for (size_t i = 0; i < 4; ++i) CHECK(!allQuests()[i].secret);
+        CHECK(allQuests()[4].secret);
+    }
+
+    // The fight records how the Nameless Thing ended; the quest flag alone
+    // (set by old saves and by the peaceful path) records only that it did.
+    {
+        Progress p;
+        onEnemyDefeated(p, "nameless_thing");
+        CHECK(hasFlag(p, "quest.the_nameless.complete"));
+        CHECK(hasFlag(p, "ending.fought"));
+        CHECK(hasFlag(p, "ending.recorded"));
+        CHECK(!hasFlag(p, "ending.talked"));
     }
 
     std::cout << "quest_test " << (g_failures ? "FAILED" : "OK") << "\n";

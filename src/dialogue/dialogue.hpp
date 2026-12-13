@@ -44,6 +44,8 @@ struct NpcDef {
     std::string id;
     std::string name;
     Tree tree;
+    // Shown by `examine <npc>`.
+    std::string description;
 };
 
 const NpcDef *findNpcDef(const std::string &id);
