@@ -3,8 +3,11 @@
 // dialogue.cpp's npcRegistry() — dialogue/ has no external content format
 // yet (see AGENTS.md), so this content *is* what run() actually plays.
 
+#include <algorithm>
 #include <iostream>
 #include <sstream>
+#include <string>
+#include <vector>
 
 #include "dialogue/dialogue.hpp"
 
@@ -236,6 +239,112 @@ int main() {
               std::string::npos);
         CHECK(keepsake::quest::hasFlag(taught, "quest.the_nameless.complete"));
         CHECK(player.itemCount("ring_of_the_watcher") == 1);
+    }
+
+    // Every authored tree is closed: each option and start variant points
+    // at a node that exists, and every node can be reached from the
+    // default start or one of the variants, so no written line is dead.
+    for (const char *id : {"watcher", "nameless_thing"}) {
+        const NpcDef *npc = findNpcDef(id);
+        CHECK(npc != nullptr);
+        if (npc == nullptr) continue;
+        std::vector<std::string> reached;
+        std::vector<std::string> pending = {npc->tree.startNodeId};
+        for (const auto &v : npc->tree.variants) {
+            CHECK(npc->tree.find(v.nodeId) != nullptr);
+            pending.push_back(v.nodeId);
+        }
+        while (!pending.empty()) {
+            std::string at = pending.back();
+            pending.pop_back();
+            if (std::find(reached.begin(), reached.end(), at) != reached.end())
+                continue;
+            const Node *node = npc->tree.find(at);
+            CHECK(node != nullptr);
+            if (node == nullptr) continue;
+            reached.push_back(at);
+            for (const auto &opt : node->options) {
+                if (!opt.nextNodeId.empty()) pending.push_back(opt.nextNodeId);
+            }
+        }
+        CHECK(reached.size() == npc->tree.nodes.size());
+        CHECK(!npc->description.empty());
+    }
+
+    // Opening node: the default with no progress, then the first variant
+    // that matches, in authored order.
+    {
+        const NpcDef *watcher = findNpcDef("watcher");
+        Progress p;
+        CHECK(openingNode(*watcher, p)->id == "start");
+        keepsake::quest::setFlag(p, "quest.keep_cleared.complete");
+        CHECK(openingNode(*watcher, p)->id == "cleared");
+        keepsake::quest::setFlag(p, "quest.the_keepsake.complete");
+        CHECK(openingNode(*watcher, p)->id == "keepsake_back");
+        keepsake::quest::setFlag(p, "quest.the_nameless.complete");
+        // An old save: complete, but neither ending recorded.
+        CHECK(openingNode(*watcher, p)->id == "after_neutral");
+        keepsake::quest::setFlag(p, "ending.fought");
+        CHECK(openingNode(*watcher, p)->id == "after_fought");
+        Progress q;
+        keepsake::quest::setFlag(q, "quest.the_nameless.complete");
+        keepsake::quest::setFlag(q, "ending.talked");
+        CHECK(openingNode(*watcher, q)->id == "after_talked");
+    }
+
+    // Topics unlock with progress and retire once heard: with the tally
+    // found, the hub offers it; after it is heard the option is gone and
+    // the flag it sets is recorded.
+    {
+        const NpcDef *watcher = findNpcDef("watcher");
+        Character player;
+        Progress progress;
+        keepsake::quest::setFlag(progress, "watcher.tally");
+        // start -> "Ask about something else." (5) -> hub; the tally topic
+        // is hub option 2 here (keepers is 1); then back to hub and quit.
+        std::istringstream in("5\n2\n1\n7\n");
+        std::ostringstream out;
+        run(*watcher, player, progress, in, out);
+        CHECK(keepsake::quest::hasFlag(progress, "topic.tally"));
+        std::string text = out.str();
+        CHECK(text.find("About the tally marks on the well.") !=
+              std::string::npos);
+        // The second time the hub is shown the tally option is gone: the
+        // text appears once in the transcript, not twice.
+        size_t first = text.find("About the tally marks on the well.");
+        CHECK(text.find("About the tally marks on the well.", first + 1) ==
+              std::string::npos);
+        // The topic never appears for a player who has not found it.
+        Progress none;
+        Character other;
+        std::istringstream in2("5\n7\n");
+        std::ostringstream out2;
+        run(*watcher, other, none, in2, out2);
+        CHECK(out2.str().find("tally marks") == std::string::npos);
+    }
+
+    // The peaceful resolution records how it ended, alongside the quest
+    // flag; the Nameless Thing opens differently once a struck name has
+    // been set back.
+    {
+        const NpcDef *thing = findNpcDef("nameless_thing");
+        Character player;
+        Progress progress;
+        // start -> explain (1) -> relieve (1) -> end (1).
+        std::istringstream in("1\n1\n1\n");
+        std::ostringstream out;
+        run(*thing, player, progress, in, out);
+        CHECK(keepsake::quest::hasFlag(progress, "quest.the_nameless.complete"));
+        CHECK(keepsake::quest::hasFlag(progress, "ending.talked"));
+        CHECK(keepsake::quest::hasFlag(progress, "ending.recorded"));
+        CHECK(!keepsake::quest::hasFlag(progress, "ending.fought"));
+        CHECK(player.itemCount("ring_of_the_watcher") == 1);
+
+        Progress named;
+        keepsake::quest::setFlag(named, "quest.the_struck_name.complete");
+        CHECK(openingNode(*thing, named)->id == "start_named");
+        Progress plain;
+        CHECK(openingNode(*thing, plain)->id == "start");
     }
 
     std::cout << "dialogue_test " << (g_failures ? "FAILED" : "OK") << "\n";

@@ -25,6 +25,14 @@ struct Option {
     // ui::terminal's `use silver locket` — which is what lets the abyss
     // acknowledge what the locket holds.
     std::string requireFlag;
+    // Empty means no restriction; otherwise the option is retired once
+    // this flag is set (a topic already heard, a question answered by
+    // later events).
+    std::string forbidFlag;
+    // Further flags set when the option is chosen, beyond `setFlag`.
+    // `setFlag` alone drives the one-time item grant, so flags that only
+    // record that a topic was heard or how something ended live here.
+    std::vector<std::string> extraFlags;
 };
 
 struct Node {
@@ -33,9 +41,18 @@ struct Node {
     std::vector<Option> options;
 };
 
+// Where a conversation opens when the player's progress says it should open
+// somewhere other than the default. The first variant whose flags hold wins.
+struct StartVariant {
+    std::string requireFlag;
+    std::string forbidFlag;
+    std::string nodeId;
+};
+
 struct Tree {
     std::string startNodeId;
     std::vector<Node> nodes;
+    std::vector<StartVariant> variants;
 
     const Node *find(const std::string &id) const;
 };
@@ -49,6 +66,9 @@ struct NpcDef {
 };
 
 const NpcDef *findNpcDef(const std::string &id);
+
+// The node a conversation with `npc` opens at, given `progress`.
+const Node *openingNode(const NpcDef &npc, const quest::Progress &progress);
 
 // Drives an interactive conversation: prints node text and numbered
 // options (skipping any whose requireFlag is not met) to `out`, reads a
