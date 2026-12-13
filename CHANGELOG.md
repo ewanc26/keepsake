@@ -4,6 +4,38 @@ All notable changes to Keepsake are documented here. The version is
 stamped into every build (see CMakeLists.txt's generated
 `keepsake/version.hpp` and `keepsake version` for what a given binary is).
 
+## Unreleased
+
+### Added
+
+- **Room depth**: `examine` (`x`) and `search` verbs, with examinable details
+  and a one-off find in most rooms. Rooms show extra lines that depend on
+  quest state and on time spent there (first, second and third visits), kept
+  apart from the base description so seeded flourishes and mark echoes are
+  never overwritten. All of it is stored as progress flags: no save schema
+  change, no bundle version bump, and old saves load as they are.
+- **NPC depth**: dialogue options can be retired by a flag and can record
+  extra flags, and a conversation can open at a different node depending on
+  progress. The Watcher has a topic hub (the keepers, the tally on the well,
+  the Knight, the bell, the locket, the vestry ledger and the restored name)
+  and answers differently after each ending. The Nameless Thing can be asked
+  about the locket and reacts to a restored name.
+- **Endings are remembered**: talking the Nameless Thing down records
+  `ending.talked`, fighting it records `ending.fought`. A save that predates
+  the flags gets a neutral reaction.
+- **New area and secret side quest**: the Vestry (behind the chapel altar)
+  and the Wall of Names (off the crypt), and "A Name Struck Out". The quest is
+  hidden from the quest log until it is started.
+- **Items**: `combine <item> with <item>` (a whetstone honing a dagger or the
+  iron sword, two slate shards making a tablet), item descriptions through
+  `examine`, new lore notes, and an identity-tied keepsake whose last line
+  is derived from the character's pinned worldSeed.
+- **Combat detail**: enemy descriptions through `examine`, and a telegraphed
+  heavy blow every third round that your defence counts double against.
+- **Ambient events**: kills that complete no quest are announced as
+  `enemyDefeated`, and the first successful `search` in a room as
+  `secretFound`, in addition to `questCompleted`.
+
 ## 0.4.0 - 2026-11-23
 
 First tagged release. Everything below is on `main` since the first playable

@@ -374,6 +374,9 @@ int main() {
         CHECK(player.itemCount("note.keepers_rota") == 1);
         CHECK(keepsake::quest::hasFlag(progress, "found.gatehouse"));
         CHECK(text.find("find nothing more") != std::string::npos);
+        // Only the first, successful search is announced.
+        CHECK(store.events.size() == 1);
+        CHECK(store.events[0] == "secretFound@gatehouse");
         // A room with no find says so.
         keepsake::world::World world2 = keepsake::world::World::createDefault();
         Character player2;
@@ -537,6 +540,23 @@ int main() {
         std::ostringstream out2;
         keepsake::ui::run(world2, player, later, store, in2, out2);
         CHECK(out2.str().find("his back to it") != std::string::npos);
+    }
+
+    // A kill that completes no quest is announced as enemyDefeated; a
+    // quest-completing kill is announced once, as questCompleted.
+    {
+        keepsake::world::World world = keepsake::world::World::createDefault();
+        Character player;
+        player.attack = 50;
+        Progress progress;
+        progress.location = "spider_den";
+        RecordingStore store;
+        std::istringstream in("attack\nquit\n");
+        std::ostringstream out;
+        keepsake::ui::run(world, player, progress, store, in, out);
+        CHECK(store.events.size() == 1);
+        CHECK(store.events[0] == "enemyDefeated@spider_den");
+        CHECK(store.achievements.empty());
     }
 
     std::cout << "ui_test " << (g_failures ? "FAILED" : "OK") << "\n";

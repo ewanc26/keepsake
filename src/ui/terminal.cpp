@@ -172,11 +172,14 @@ QuestFlagSnapshot snapshotQuestFlags(const quest::Progress &progress) {
     return snapshot;
 }
 
-void broadcastNewlyCompleted(const QuestFlagSnapshot &before,
+// Returns whether any quest completed in this step, so a caller can send
+// a lesser event only when there was no quest milestone to announce.
+bool broadcastNewlyCompleted(const QuestFlagSnapshot &before,
                              const quest::Progress &progress,
                              sync::RecordStore &store,
                              const std::string &locationId,
                              const std::string &cause) {
+    bool any = false;
     for (const auto &q : quest::allQuests()) {
         bool wasComplete = false;
         for (const auto &entry : before) {
@@ -187,8 +190,10 @@ void broadcastNewlyCompleted(const QuestFlagSnapshot &before,
         if (!wasComplete && quest::hasFlag(progress, q.completeFlag)) {
             store.recordAchievement(q.id, q.name);
             store.recordEvent("questCompleted", locationId, cause);
+            any = true;
         }
     }
+    return any;
 }
 
 } // namespace
@@ -324,6 +329,8 @@ void run(world::World &world, entity::Character &player,
                 world.reconcile(progress);
                 broadcastNewlyCompleted(before, progress, store, current->id,
                                         "Something was found here.");
+                store.recordEvent("secretFound", current->id,
+                                  "Something was found here.");
             }
         } else if (cmd.verb == "combine") {
             const size_t with = cmd.arg.find(" with ");
@@ -505,8 +512,14 @@ void run(world::World &world, entity::Character &player,
                 // immediately rather than only on the next load —
                 // world::World::reconcile() is safe to call repeatedly.
                 world.reconcile(progress);
-                broadcastNewlyCompleted(before, progress, store, current->id,
-                                        enemy->name + " has fallen.");
+                // A kill that completes no quest is still ambient news for
+                // anyone watching the firehose.
+                if (!broadcastNewlyCompleted(before, progress, store,
+                                             current->id,
+                                             enemy->name + " has fallen.")) {
+                    store.recordEvent("enemyDefeated", current->id,
+                                      enemy->name + " has fallen.");
+                }
             } else {
                 out << "\nYour last save is untouched — reload to try "
                        "again.\n";
