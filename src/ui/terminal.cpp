@@ -53,12 +53,65 @@ const entity::ItemDef *matchItemAmong(const std::string &query,
 }
 
 void printHelp(std::ostream &out) {
-    out << "Commands: look, go <direction>, take <item>, use <item>, "
+    out << "Commands: look, examine <thing>, search, go <direction>, "
+           "take <item>, use <item>, combine <item> with <item>, "
            "talk <npc>, attack, inventory, stats, quests, save, quit\n";
 }
 
-void printLocation(const world::Location &loc, std::ostream &out) {
-    out << "\n" << loc.name << "\n" << loc.description << "\n";
+bool conditionHolds(const quest::Progress &progress,
+                    const std::string &requireFlag,
+                    const std::string &forbidFlag) {
+    return (requireFlag.empty() || quest::hasFlag(progress, requireFlag)) &&
+           (forbidFlag.empty() || !quest::hasFlag(progress, forbidFlag));
+}
+
+// Time spent in a room is three one-way flags: the first entry, the
+// second, and the third. They are saved like any quest flag, so a room
+// that has become familiar stays familiar across sessions.
+void recordVisit(quest::Progress &progress, const std::string &roomId) {
+    const std::string seen = "seen." + roomId;
+    const std::string again = "again." + roomId;
+    if (!quest::hasFlag(progress, seen)) {
+        quest::setFlag(progress, seen);
+    } else if (!quest::hasFlag(progress, again)) {
+        quest::setFlag(progress, again);
+    } else {
+        quest::setFlag(progress, "known." + roomId);
+    }
+}
+
+std::string stripArticle(const std::string &text) {
+    for (const char *article : {"the ", "a ", "an "}) {
+        const std::string prefix = article;
+        if (text.rfind(prefix, 0) == 0) return text.substr(prefix.size());
+    }
+    return text;
+}
+
+const world::Detail *findDetail(const world::Location &loc,
+                                const quest::Progress &progress,
+                                const std::string &query) {
+    const std::string wanted = stripArticle(query);
+    for (const auto &detail : loc.details) {
+        if (!conditionHolds(progress, detail.requireFlag, detail.forbidFlag))
+            continue;
+        if (wanted == detail.name ||
+            std::find(detail.aliases.begin(), detail.aliases.end(), wanted) !=
+                detail.aliases.end()) {
+            return &detail;
+        }
+    }
+    return nullptr;
+}
+
+void printLocation(const world::Location &loc,
+                   const quest::Progress &progress, std::ostream &out) {
+    out << "\n" << loc.name << "\n" << loc.description;
+    for (const auto &line : loc.lines) {
+        if (conditionHolds(progress, line.requireFlag, line.forbidFlag))
+            out << " " << line.text;
+    }
+    out << "\n";
 
     if (!loc.itemIds.empty()) {
         out << "You see: ";
@@ -153,7 +206,7 @@ void run(world::World &world, entity::Character &player,
 
     out << "== Keepsake ==\n"
            "You came because of the letter. Everyone does.\n";
-    printLocation(*current, out);
+    printLocation(*current, progress, out);
 
     std::string line;
     while (true) {
@@ -175,7 +228,7 @@ void run(world::World &world, entity::Character &player,
         if (cmd.verb == "help") {
             printHelp(out);
         } else if (cmd.verb == "look" || cmd.verb == "l") {
-            printLocation(*current, out);
+            printLocation(*current, progress, out);
         } else if (cmd.verb == "go") {
             if (cmd.arg.empty()) {
                 out << "Go where?\n";
@@ -198,8 +251,111 @@ void run(world::World &world, entity::Character &player,
                 continue;
             }
             progress.location = next->id;
+            recordVisit(progress, next->id);
             current = next;
-            printLocation(*current, out);
+            printLocation(*current, progress, out);
+        } else if (cmd.verb == "examine" || cmd.verb == "x" ||
+                   cmd.verb == "inspect") {
+            if (cmd.arg.empty()) {
+                out << "Examine what?\n";
+                continue;
+            }
+            const std::string wanted = stripArticle(cmd.arg);
+            if (const auto *detail = findDetail(*current, progress, wanted)) {
+                out << detail->text << "\n";
+                continue;
+            }
+            std::vector<std::string> owned;
+            for (const auto &stack : player.inventory)
+                owned.push_back(stack.itemId);
+            const auto *item = matchItemAmong(wanted, owned);
+            if (item == nullptr) item = matchItemAmong(wanted, current->itemIds);
+            if (item != nullptr) {
+                out << item->description << "\n";
+                const std::string personal =
+                    entity::keepsakeLine(*item, player.worldSeed);
+                if (!personal.empty()) out << personal << "\n";
+                continue;
+            }
+            if (current->npcId) {
+                const auto *npc = dialogue::findNpcDef(*current->npcId);
+                if (npc != nullptr &&
+                    (wanted == npc->id || wanted == stripArticle(toLower(npc->name)))) {
+                    out << npc->description << "\n";
+                    continue;
+                }
+            }
+            if (current->enemyId) {
+                const auto *enemy = combat::findEnemyDef(*current->enemyId);
+                if (enemy != nullptr &&
+                    (wanted == enemy->id ||
+                     wanted == stripArticle(toLower(enemy->name)))) {
+                    out << enemy->description << "\n";
+                    continue;
+                }
+            }
+            out << "You see nothing like that to examine.\n";
+        } else if (cmd.verb == "search") {
+            const world::Hidden *find = nullptr;
+            for (const auto &hidden : current->hidden) {
+                if (hidden.requireFlag.empty() ||
+                    quest::hasFlag(progress, hidden.requireFlag)) {
+                    find = &hidden;
+                    break;
+                }
+            }
+            if (find == nullptr) {
+                out << "You search the room and turn up nothing but dust.\n";
+            } else if (quest::hasFlag(progress, find->foundFlag)) {
+                out << "You go over the room again and find nothing more.\n";
+            } else {
+                QuestFlagSnapshot before = snapshotQuestFlags(progress);
+                quest::setFlag(progress, find->foundFlag);
+                for (const auto &flag : find->setFlags)
+                    quest::setFlag(progress, flag);
+                out << find->text << "\n";
+                if (!find->giveItemId.empty()) {
+                    player.addItem(find->giveItemId);
+                    if (const auto *def = entity::findItemDef(find->giveItemId))
+                        out << "(You take the " << def->name << ".)\n";
+                }
+                // A find can open a way (the chapel panel) or begin a
+                // quest (the vestry shard).
+                world.reconcile(progress);
+                broadcastNewlyCompleted(before, progress, store, current->id,
+                                        "Something was found here.");
+            }
+        } else if (cmd.verb == "combine") {
+            const size_t with = cmd.arg.find(" with ");
+            if (cmd.arg.empty() || with == std::string::npos) {
+                out << "Combine what with what? (combine <item> with "
+                       "<item>)\n";
+                continue;
+            }
+            std::vector<std::string> owned;
+            for (const auto &stack : player.inventory)
+                owned.push_back(stack.itemId);
+            const auto *first =
+                matchItemAmong(stripArticle(trim(cmd.arg.substr(0, with))), owned);
+            const auto *second = matchItemAmong(
+                stripArticle(trim(cmd.arg.substr(with + 6))), owned);
+            if (first == nullptr || second == nullptr) {
+                out << "You don't have both of those.\n";
+                continue;
+            }
+            const auto *recipe =
+                first->id == second->id ? nullptr
+                                        : entity::findRecipe(first->id, second->id);
+            if (recipe == nullptr) {
+                out << "They don't fit together.\n";
+                continue;
+            }
+            player.removeItem(recipe->firstId, 1);
+            player.removeItem(recipe->secondId, 1);
+            player.addItem(recipe->resultId);
+            out << recipe->message << "\n";
+            if (const auto *made = entity::findItemDef(recipe->resultId))
+                out << "You now have a " << made->name << ".\n";
         } else if (cmd.verb == "take") {
             if (cmd.arg.empty()) {
                 out << "Take what?\n";
@@ -252,6 +408,32 @@ void run(world::World &world, entity::Character &player,
                 // consumed, not applied, just read.
                 out << "You read the " << def->name << ":\n"
                     << def->description << "\n";
+            } else if (def->keepsake) {
+                out << def->description << "\n"
+                    << entity::keepsakeLine(*def, player.worldSeed) << "\n";
+            } else if (def->id == "wardens_slate") {
+                if (current->id == "names_wall" &&
+                    quest::hasFlag(progress, "quest.the_struck_name.started")) {
+                    QuestFlagSnapshot before = snapshotQuestFlags(progress);
+                    quest::setFlag(progress, "quest.the_struck_name.complete");
+                    player.removeItem(def->id, 1);
+                    player.addItem("name_rubbing");
+                    out << "You fit the slate into the groove under the "
+                           "blank plaque. It takes the weight of a settling "
+                           "breath, and the name above it, EDDA HARROW, is "
+                           "the same grey as all the rest. The stone round "
+                           "it is warm.\nOn a scrap of paper you find in "
+                           "your pocket, you take a rubbing of the name. "
+                           "(You now have a name rubbing.)\n";
+                    world.reconcile(progress);
+                    broadcastNewlyCompleted(before, progress, store,
+                                            current->id,
+                                            "A struck name was set back.");
+                } else {
+                    out << "The slate is heavy and exact. It wants a "
+                           "groove of its own size, and there is none "
+                           "here.\n";
+                }
             } else if (def->id == "silver_locket") {
                 // The open letter's protection (see note.open_letter):
                 // the locket must be taught a name, and the name that is
@@ -348,6 +530,8 @@ void run(world::World &world, entity::Character &player,
                 << "XP " << player.xp << "/" << (player.level * 20) << "\n";
         } else if (cmd.verb == "quests") {
             for (const auto &q : quest::allQuests()) {
+                if (q.secret && quest::questState(progress, q) == "not started")
+                    continue;
                 out << q.name << " — " << quest::questState(progress, q)
                     << "\n  " << q.description << "\n";
             }

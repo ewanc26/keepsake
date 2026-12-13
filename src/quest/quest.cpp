@@ -39,6 +39,15 @@ const std::vector<QuestDef> &allQuests() {
          "large has folded itself over the watchtower bell, and it won't "
          "be argued off.",
          "quest.the_bell.started", "quest.the_bell.complete"},
+        // Secret side quest: found by searching the chapel, started by
+        // searching the vestry behind it, and finished at the Wall of
+        // Names by a `use` of the combined slate (see ui::terminal).
+        {"the_struck_name", "A Name Struck Out",
+         "A keeper named Edda Harrow struck her own name from the ledger "
+         "and left her tablet in two halves, one in the vestry and one "
+         "somewhere among the dead. Put the name back where it belongs.",
+         "quest.the_struck_name.started", "quest.the_struck_name.complete",
+         true},
     };
     return quests;
 }
@@ -59,6 +68,10 @@ void onEnemyDefeated(Progress &progress, const std::string &enemyId) {
         // "nameless_thing" dialogue tree for the peaceful branch, which
         // sets quest.the_nameless.complete directly instead.
         setFlag(progress, "quest.the_nameless.complete");
+        // How it ended is remembered separately from that it ended: the
+        // rooms and the Watcher answer to the difference.
+        setFlag(progress, "ending.fought");
+        setFlag(progress, "ending.recorded");
     } else if (enemyId == "carrion_crow") {
         // Side quest the_bell — combat only; there is nothing to talk
         // down in the belfry.

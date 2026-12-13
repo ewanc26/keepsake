@@ -1,5 +1,7 @@
 #include "world/world.hpp"
 
+#include "world/room_detail.hpp"
+
 #include <algorithm>
 #include <cstdint>
 #include <utility>
@@ -22,6 +24,9 @@ World World::createDefault() {
         std::nullopt,
         std::nullopt,
         {},
+        {},
+        {},
+        {},
     };
 
     w.locations_["courtyard"] = Location{
@@ -34,6 +39,9 @@ World World::createDefault() {
         {},
         std::string("watcher"),
         std::nullopt,
+        {},
+        {},
+        {},
         {},
     };
 
@@ -52,6 +60,9 @@ World World::createDefault() {
         std::nullopt,
         std::nullopt,
         {},
+        {},
+        {},
+        {},
     };
 
     w.locations_["watchtower_top"] = Location{
@@ -66,6 +77,9 @@ World World::createDefault() {
         std::nullopt,
         std::string("carrion_crow"),
         {},
+        {},
+        {},
+        {},
     };
 
     w.locations_["armory"] = Location{
@@ -77,6 +91,9 @@ World World::createDefault() {
         {"iron_sword"},
         std::nullopt,
         std::nullopt,
+        {},
+        {},
+        {},
         {},
     };
 
@@ -90,6 +107,9 @@ World World::createDefault() {
         std::nullopt,
         std::nullopt,
         {},
+        {},
+        {},
+        {},
     };
 
     w.locations_["undercroft"] = Location{
@@ -101,6 +121,9 @@ World World::createDefault() {
         {},
         std::nullopt,
         std::string("hollow_knight"),
+        {},
+        {},
+        {},
         {},
     };
 
@@ -114,6 +137,9 @@ World World::createDefault() {
         {},
         std::nullopt,
         std::nullopt,
+        {},
+        {},
+        {},
         {},
     };
 
@@ -129,6 +155,9 @@ World World::createDefault() {
         std::nullopt,
         std::string("skeletal_thrall"),
         {},
+        {},
+        {},
+        {},
     };
 
     w.locations_["bone_chamber"] = Location{
@@ -141,6 +170,9 @@ World World::createDefault() {
         {"leather_armor"},
         std::nullopt,
         std::nullopt,
+        {},
+        {},
+        {},
         {},
     };
 
@@ -155,6 +187,9 @@ World World::createDefault() {
         std::nullopt,
         std::nullopt,
         {},
+        {},
+        {},
+        {},
     };
 
     w.locations_["spider_den"] = Location{
@@ -167,6 +202,9 @@ World World::createDefault() {
         std::nullopt,
         std::string("cave_spider"),
         {},
+        {},
+        {},
+        {},
     };
 
     w.locations_["flooded_tunnel"] = Location{
@@ -178,6 +216,9 @@ World World::createDefault() {
         {},
         std::nullopt,
         std::string("tunnel_crawler"),
+        {},
+        {},
+        {},
         {},
     };
 
@@ -192,6 +233,9 @@ World World::createDefault() {
         std::nullopt,
         std::string("rot_warden"),
         {},
+        {},
+        {},
+        {},
     };
 
     w.locations_["abyssal_stair"] = Location{
@@ -203,6 +247,9 @@ World World::createDefault() {
         {},
         std::nullopt,
         std::nullopt,
+        {},
+        {},
+        {},
         {},
     };
 
@@ -223,8 +270,12 @@ World World::createDefault() {
         std::string("nameless_thing"),
         std::string("nameless_thing"),
         {},
+        {},
+        {},
+        {},
     };
 
+    populateRoomDetail(w.locations_);
     return w;
 }
 
@@ -514,6 +565,20 @@ void World::reconcile(quest::Progress &progress) {
             openExitOnce(*vault, Exit{"down", "abyssal_stair"});
         }
         quest::setFlag(progress, "quest.the_nameless.started");
+    }
+
+    // Secret side quest "the_struck_name": a panel behind the chapel altar
+    // (found by searching) opens the vestry, and starting the quest there
+    // shows the way into the Wall of Names off the crypt.
+    if (quest::hasFlag(progress, "chapel.vestry_open")) {
+        if (Location *chapel = find("chapel")) {
+            openExitOnce(*chapel, Exit{"east", "vestry"});
+        }
+    }
+    if (quest::hasFlag(progress, "quest.the_struck_name.started")) {
+        if (Location *crypt = find("crypt")) {
+            openExitOnce(*crypt, Exit{"west", "names_wall"});
+        }
     }
 
     // The side quest's crow never blocks the main line — see the

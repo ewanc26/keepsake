@@ -18,6 +18,10 @@ struct EnemyDef {
     int xpReward = 0;
     // Empty means no loot.
     std::string lootItemId;
+    // Shown by `examine`; the telegraph is narrated the round before the
+    // enemy's heavy blow (see combat::run).
+    std::string description;
+    std::string telegraph;
 };
 
 const EnemyDef *findEnemyDef(const std::string &id);

@@ -336,6 +336,184 @@ int main() {
         CHECK(!keepsake::quest::hasFlag(progress, "locket.taught"));
     }
 
+    // examine: a room detail, an item you hold, an NPC and an enemy; an
+    // unknown noun says so.
+    {
+        keepsake::world::World world = keepsake::world::World::createDefault();
+        Character player;
+        player.addItem("health_potion");
+        Progress progress;
+        RecordingStore store;
+
+        std::istringstream in(
+            "examine gate\nx the mark\nexamine health potion\n"
+            "examine unicorn\ngo north\nexamine watcher\nquit\n");
+        std::ostringstream out;
+        keepsake::ui::run(world, player, progress, store, in, out);
+        std::string text = out.str();
+        CHECK(text.find("was let in") != std::string::npos);
+        CHECK(text.find("Thumbs have polished") != std::string::npos);
+        CHECK(text.find("small clay vial") != std::string::npos);
+        CHECK(text.find("You see nothing like that to examine.") !=
+              std::string::npos);
+        CHECK(text.find("pike that has lost its head") != std::string::npos);
+    }
+
+    // search: a find is handed over once, remembered in a flag, and a
+    // second search finds nothing more.
+    {
+        keepsake::world::World world = keepsake::world::World::createDefault();
+        Character player;
+        Progress progress;
+        RecordingStore store;
+
+        std::istringstream in("search\nsearch\nquit\n");
+        std::ostringstream out;
+        keepsake::ui::run(world, player, progress, store, in, out);
+        std::string text = out.str();
+        CHECK(player.itemCount("note.keepers_rota") == 1);
+        CHECK(keepsake::quest::hasFlag(progress, "found.gatehouse"));
+        CHECK(text.find("find nothing more") != std::string::npos);
+        // A room with no find says so.
+        keepsake::world::World world2 = keepsake::world::World::createDefault();
+        Character player2;
+        Progress progress2;
+        progress2.location = "undercroft";
+        std::istringstream in2("search\nquit\n");
+        std::ostringstream out2;
+        keepsake::ui::run(world2, player2, progress2, store, in2, out2);
+        CHECK(out2.str().find("nothing but dust") != std::string::npos);
+    }
+
+    // Time spent: the third entry to a room sets known.<room>, and the
+    // room's third-visit line appears only from then on.
+    {
+        keepsake::world::World world = keepsake::world::World::createDefault();
+        Character player;
+        Progress progress;
+        RecordingStore store;
+
+        std::istringstream in(
+            "go north\ngo south\ngo north\ngo south\ngo north\nquit\n");
+        std::ostringstream out;
+        keepsake::ui::run(world, player, progress, store, in, out);
+        CHECK(keepsake::quest::hasFlag(progress, "seen.courtyard"));
+        CHECK(keepsake::quest::hasFlag(progress, "again.courtyard"));
+        CHECK(keepsake::quest::hasFlag(progress, "known.courtyard"));
+        CHECK(!keepsake::quest::hasFlag(progress, "known.gatehouse"));
+        std::string text = out.str();
+        size_t first = text.find("a shape you could walk blind");
+        CHECK(first != std::string::npos);
+        CHECK(text.find("a shape you could walk blind", first + 1) ==
+              std::string::npos);
+    }
+
+    // Quest state changes the room without rewriting its description.
+    {
+        keepsake::world::World world = keepsake::world::World::createDefault();
+        Character player;
+        Progress progress;
+        keepsake::quest::setFlag(progress, "quest.the_nameless.complete");
+        keepsake::quest::setFlag(progress, "ending.talked");
+        progress.location = "abyss";
+        world.reconcile(progress);
+        RecordingStore store;
+
+        std::istringstream in("look\nquit\n");
+        std::ostringstream out;
+        keepsake::ui::run(world, player, progress, store, in, out);
+        CHECK(out.str().find("allowed to leave it") != std::string::npos);
+        CHECK(out.str().find("did not leave quietly") == std::string::npos);
+
+        // An old save has the quest flag but neither ending flag.
+        keepsake::world::World world2 = keepsake::world::World::createDefault();
+        Progress old;
+        keepsake::quest::setFlag(old, "quest.the_nameless.complete");
+        old.location = "abyss";
+        world2.reconcile(old);
+        std::istringstream in2("look\nquit\n");
+        std::ostringstream out2;
+        Character player2;
+        keepsake::ui::run(world2, player2, old, store, in2, out2);
+        CHECK(out2.str().find("The place is empty.") != std::string::npos);
+        CHECK(out2.str().find("allowed to leave it") == std::string::npos);
+    }
+
+    // The secret side quest end to end: search the chapel, search the
+    // vestry (which starts the quest), take the other shard from the bone
+    // chamber, combine, and set the name back on the Wall of Names. It
+    // stays out of the quest log until started, and broadcasts on finish.
+    {
+        keepsake::world::World world = keepsake::world::World::createDefault();
+        Character player;
+        player.worldSeed = "0123456789abcdef";
+        Progress progress;
+        RecordingStore store;
+        progress.location = "chapel";
+        keepsake::quest::setFlag(progress, "quest.keep_cleared.complete");
+        world.reconcile(progress);
+
+        std::istringstream in(
+            "quests\nsearch\ngo east\nsearch\nquests\ngo west\ngo down\n"
+            "go down\ngo down\ngo north\nsearch\ngo south\ngo west\n"
+            "combine left slate shard with right slate shard\n"
+            "use warden's slate\nexamine gap\nexamine name rubbing\nquit\n");
+        // The crypt route above is walked by hand: chapel -> undercroft ->
+        // crypt_stair -> crypt, so the path needs those exits open.
+        std::ostringstream out;
+        keepsake::ui::run(world, player, progress, store, in, out);
+        std::string text = out.str();
+        CHECK(text.find("A Name Struck Out") != std::string::npos);
+        CHECK(keepsake::quest::hasFlag(progress,
+                                       "quest.the_struck_name.started"));
+        CHECK(keepsake::quest::hasFlag(progress,
+                                       "quest.the_struck_name.complete"));
+        CHECK(player.itemCount("wardens_slate") == 0);
+        CHECK(player.itemCount("name_rubbing") == 1);
+        CHECK(text.find("The sixth-row plaque reads EDDA HARROW") !=
+              std::string::npos);
+        // The keepsake is identity-tied, from the pinned worldSeed.
+        CHECK(text.find("characters 012345") != std::string::npos);
+        CHECK(store.achievements.size() == 1);
+        CHECK(store.achievements[0] == "the_struck_name");
+    }
+    {
+        // Before it is found, the secret quest is not listed.
+        keepsake::world::World world = keepsake::world::World::createDefault();
+        Character player;
+        Progress progress;
+        RecordingStore store;
+        std::istringstream in("quests\nquit\n");
+        std::ostringstream out;
+        keepsake::ui::run(world, player, progress, store, in, out);
+        CHECK(out.str().find("A Name Struck Out") == std::string::npos);
+    }
+
+    // combine: the whetstone and a rusty dagger make a honed dagger; a
+    // pair with no recipe, or a missing ingredient, changes nothing.
+    {
+        keepsake::world::World world = keepsake::world::World::createDefault();
+        Character player;
+        player.addItem("whetstone");
+        player.addItem("rusty_dagger");
+        player.addItem("health_potion");
+        Progress progress;
+        RecordingStore store;
+
+        std::istringstream in(
+            "combine whetstone with health potion\n"
+            "combine whetstone with iron sword\n"
+            "combine whetstone with rusty dagger\nquit\n");
+        std::ostringstream out;
+        keepsake::ui::run(world, player, progress, store, in, out);
+        std::string text = out.str();
+        CHECK(text.find("They don't fit together.") != std::string::npos);
+        CHECK(text.find("You don't have both of those.") != std::string::npos);
+        CHECK(player.itemCount("honed_dagger") == 1);
+        CHECK(player.itemCount("whetstone") == 0);
+        CHECK(player.itemCount("rusty_dagger") == 0);
+    }
+
     std::cout << "ui_test " << (g_failures ? "FAILED" : "OK") << "\n";
     return g_failures ? 1 : 0;
 }

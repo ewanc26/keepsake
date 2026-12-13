@@ -433,6 +433,74 @@ int main() {
         CHECK(reloaded.find("gatehouse")->itemIds.empty());
     }
 
+    // Room detail (examine/search/lines): the vestry and the Wall of Names
+    // exist from the start but stay unreachable until their flags open
+    // them, and reconcile is idempotent about it.
+    {
+        World w = World::createDefault();
+        CHECK(w.find("vestry") != nullptr);
+        CHECK(w.find("names_wall") != nullptr);
+        auto hasExit = [&](const char *room, const char *dir) {
+            for (const auto &e : w.find(room)->exits)
+                if (e.direction == dir) return true;
+            return false;
+        };
+        Progress p;
+        w.reconcile(p);
+        CHECK(!hasExit("chapel", "east"));
+        CHECK(!hasExit("crypt", "west"));
+
+        keepsake::quest::setFlag(p, "chapel.vestry_open");
+        w.reconcile(p);
+        w.reconcile(p);
+        CHECK(hasExit("chapel", "east"));
+        CHECK(w.find("chapel")->exits.size() == 3);
+
+        keepsake::quest::setFlag(p, "quest.the_struck_name.started");
+        w.reconcile(p);
+        CHECK(hasExit("crypt", "west"));
+    }
+
+    // Every authored detail and find carries what the verbs need, and
+    // every room that has a search find names the flag that remembers it.
+    {
+        World w = World::createDefault();
+        for (const char *id :
+             {"gatehouse", "courtyard", "watchtower_base", "watchtower_top",
+              "armory", "chapel", "undercroft", "crypt_stair", "crypt",
+              "bone_chamber", "collapsed_passage", "spider_den",
+              "flooded_tunnel", "sealed_vault", "abyssal_stair", "abyss",
+              "vestry", "names_wall"}) {
+            const Location *loc = w.find(id);
+            CHECK(loc != nullptr);
+            if (loc == nullptr) continue;
+            CHECK(!loc->details.empty());
+            for (const auto &d : loc->details) {
+                CHECK(!d.name.empty());
+                CHECK(!d.text.empty());
+            }
+            for (const auto &h : loc->hidden) {
+                CHECK(!h.foundFlag.empty());
+                CHECK(!h.text.empty());
+            }
+        }
+    }
+
+    // Conditional lines never touch the base description, so seeded
+    // flourishes and mark echoes (which append to it) are never lost to a
+    // change of quest state.
+    {
+        World w = World::createDefault();
+        const std::string before = w.find("abyss")->description;
+        w.applyMarkEchoes("0123456789abcdef");
+        const std::string echoed = w.find("abyss")->description;
+        Progress p;
+        keepsake::quest::setFlag(p, "quest.the_nameless.complete");
+        w.reconcile(p);
+        CHECK(w.find("abyss")->description == echoed);
+        CHECK(echoed != before);
+    }
+
     std::cout << "world_test " << (g_failures ? "FAILED" : "OK") << "\n";
     return g_failures ? 1 : 0;
 }

@@ -24,6 +24,9 @@ struct QuestDef {
     std::string description;
     std::string startedFlag;
     std::string completeFlag;
+    // A secret quest is left out of the `quests` list until it has been
+    // started, so finding it is part of the play.
+    bool secret = false;
 };
 
 const std::vector<QuestDef> &allQuests();

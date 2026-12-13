@@ -74,7 +74,9 @@ const std::vector<NpcDef> &npcRegistry() {
                       {"Leave it to the birds.", "", "", ""},
                   }},
              },
-         }},
+         },
+         "An old man in a patched coat, leaning on a pike that has lost "
+         "its head. A cord hangs round his neck with nothing on it."},
         // Reachable from `abyss` for as long as quest.the_nameless.complete
         // is unset — see World::reconcile(). Two of the three branches
         // resolve the quest without a fight: "relieve" ends it peacefully
@@ -147,7 +149,8 @@ const std::vector<NpcDef> &npcRegistry() {
                       {"Fine.", "", "", ""},
                   }},
              },
-         }},
+         },
+         "It stands at the edge of what the light reaches and waits."},
     };
     return npcs;
 }
