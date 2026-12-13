@@ -16,15 +16,17 @@ A text-based RPG in C++ where your AT Protocol DID is the save file.
 
 ## Status
 
-The local game (sixteen rooms across the keep — including its watchtower —
-the crypt beneath it, a side-passage spider den, and a final descent into
-the Abyss; two NPCs; five enemies plus three bosses; three linked quests
-and one side quest) is fully playable offline.
-The last boss, the Nameless Thing, can be talked down instead of fought —
+The local game (eighteen rooms across the keep, including its watchtower
+and a vestry hidden behind the chapel altar, the crypt beneath it with its
+Wall of Names, a side-passage spider den, and a final descent into the
+Abyss; two NPCs; five enemies plus three bosses; three linked quests, one
+side quest and one secret side quest) is fully playable offline.
+The last boss, the Nameless Thing, can be talked down instead of fought:
 its dialogue tree resolves that quest and hands over its reward peacefully,
 or (declining, or attacking outright) the same quest resolves through
-combat instead, with the same reward as loot either way; which path you
-took is just a different route to the same flag. Signed in, the same
+combat instead, with the same reward as loot either way. Both paths set the
+quest's flag, and each also records how it ended, which the Abyss and the
+Watcher remember. Signed in, the same
 character sheet and quest progress live as `click.croft.rpg.*` records in
 your own PDS, and each quest's completion — however it resolved — broadcasts
 a verifiable achievement plus a world event other players' clients could
@@ -139,9 +141,12 @@ In-game commands:
 | Command | Effect |
 |---|---|
 | `look` | Describe the current location |
+| `examine <thing>` / `x` | Look closely at a detail of the room, an item, an NPC or an enemy |
+| `search` | Search the room for something hidden; each room's find turns up once |
 | `go <direction>` | Move through an exit (e.g. `go north`) |
 | `take <item>` | Pick up an item from the current location |
 | `use <item>` | Consume or apply an item from your inventory |
+| `combine <item> with <item>` | Join two items that belong together |
 | `talk <npc>` | Start a dialogue with an NPC present |
 | `attack` | Fight the enemy present at the current location |
 | `inventory` / `i` | List carried items |
@@ -150,6 +155,11 @@ In-game commands:
 | `save` | Write the current character and progress to disk (or your PDS, if signed in) |
 | `help` | List commands |
 | `quit` | Save and exit |
+
+Rooms read differently as the story moves on and as you spend time in them.
+That state is ordinary progress flags (`seen.`, `again.` and `known.` per
+room, `found.` for search finds, `ending.` for how the last boss ended), so
+older saves load unchanged and need no migration.
 
 (Some items are readable — journal pages, inscriptions, the sorts of thing
 the seed decides whether your world contains; `use` reads one aloud, and
