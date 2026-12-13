@@ -90,8 +90,8 @@ void populateRoomDetail(std::unordered_map<std::string, Location> &rooms) {
             {"The Watcher sits with the gate at his back for the first "
              "time.",
              "quest.the_nameless.complete", ""},
-            {"The yard has become a shape you could walk blind: gate "
-             "behind, chapel ahead, the well at your elbow.",
+            {"You could walk the yard blind by now, with the gate behind "
+             "you and the well at your elbow.",
              "known.courtyard", ""},
         };
     }
@@ -400,8 +400,9 @@ void populateRoomDetail(std::unordered_map<std::string, Location> &rooms) {
              "stands empty.",
              "found.vestry", ""},
             {"window", {"bricks"},
-             "Mortar, then brick, then more mortar, laid by someone who "
-             "wanted the light kept out, or something kept in.",
+             "The brick is laid course over course, with mortar thick as a "
+             "wrist, by someone who wanted the light kept out, or "
+             "something kept in.",
              "", ""},
         };
         r.hidden = {

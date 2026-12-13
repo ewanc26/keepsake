@@ -64,9 +64,10 @@ Result run(entity::Character &player, const EnemyDef &enemyDef,
     out << "You square off against " << enemyDef.name << ".\n";
 
     // Every third exchange the enemy telegraphs a heavy blow (EnemyDef::
-    // telegraph) and then throws it a beat later. You see it coming and
-    // brace, so your defence counts double against that one blow, which
-    // still lands harder than an ordinary strike.
+    // telegraph) and throws it with half again its usual attack. You see
+    // it coming and brace, which takes half your defence off the damage;
+    // for any enemy that out-hits your defence the blow still lands harder
+    // than an ordinary strike.
     int round = 0;
     while (player.hp > 0 && enemyHp > 0) {
         ++round;
@@ -78,8 +79,9 @@ Result run(entity::Character &player, const EnemyDef &enemyDef,
             << " damage. (" << enemyHp << "/" << enemyDef.hp << " HP)\n";
         if (enemyHp == 0) break;
 
-        int taken = heavy ? rollDamage(enemyDef.attack * 3 / 2,
-                                       player.defense * 2)
+        int taken = heavy ? std::max(1, rollDamage(enemyDef.attack * 3 / 2,
+                                                   player.defense) -
+                                            player.defense / 2)
                           : rollDamage(enemyDef.attack, player.defense);
         player.hp = std::max(0, player.hp - taken);
         out << enemyDef.name << (heavy ? " lands the heavy blow for "
