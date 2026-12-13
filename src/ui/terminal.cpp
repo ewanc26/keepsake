@@ -329,8 +329,13 @@ void run(world::World &world, entity::Character &player,
                 world.reconcile(progress);
                 broadcastNewlyCompleted(before, progress, store, current->id,
                                         "Something was found here.");
-                store.recordEvent("secretFound", current->id,
-                                  "Something was found here.");
+                // Finds that open a way or start a quest are the secret
+                // side quest's own, and announcing their rooms would give
+                // it away, so only plain finds are broadcast.
+                if (find->setFlags.empty()) {
+                    store.recordEvent("secretFound", current->id,
+                                      "Something was found here.");
+                }
             }
         } else if (cmd.verb == "combine") {
             const size_t with = cmd.arg.find(" with ");

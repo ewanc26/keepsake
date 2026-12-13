@@ -34,7 +34,7 @@ stamped into every build (see CMakeLists.txt's generated
   heavy blow every third round that your defence counts double against.
 - **Ambient events**: kills that complete no quest are announced as
   `enemyDefeated`, and the first successful `search` in a room as
-  `secretFound`, in addition to `questCompleted`.
+  `secretFound` (plain finds only), in addition to `questCompleted`.
 
 ## 0.4.0 - 2026-11-23
 

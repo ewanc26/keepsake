@@ -559,6 +559,20 @@ int main() {
         CHECK(store.achievements.empty());
     }
 
+    // Finds that set flags (the chapel panel, the vestry shard) are not
+    // announced, so the secret quest's rooms stay off the firehose.
+    {
+        keepsake::world::World world = keepsake::world::World::createDefault();
+        Character player;
+        Progress progress;
+        progress.location = "chapel";
+        RecordingStore store;
+        std::istringstream in("search\ngo east\nsearch\nquit\n");
+        std::ostringstream out;
+        keepsake::ui::run(world, player, progress, store, in, out);
+        CHECK(store.events.empty());
+    }
+
     std::cout << "ui_test " << (g_failures ? "FAILED" : "OK") << "\n";
     return g_failures ? 1 : 0;
 }
