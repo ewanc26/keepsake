@@ -1,12 +1,19 @@
+#include <chrono>
 #include <cstdio>
+#include <iterator>
 #include <fstream>
 #include <iostream>
 #include <memory>
 #include <vector>
 
+#include <unistd.h>
+
+#include <unistd.h>
+
 #include "identity/identity.hpp"
 #include "save/bundle.hpp"
 #include "save/save.hpp"
+#include "support/support_notice.hpp"
 #include "sync/local_record_store.hpp"
 #include "ui/terminal.hpp"
 #include "util/time.hpp"
@@ -155,6 +162,25 @@ int main(int argc, char **argv) {
         return 0;
     }
 #endif
+    if (command == "support") {
+        std::string path = keepsake::support::stateFilePath();
+        keepsake::support::SupportState state = keepsake::support::parse(
+            [&] { std::ifstream in(path); return std::string(std::istreambuf_iterator<char>(in), {}); }());
+        std::string arg = argc > 2 ? argv[2] : "";
+        if (arg == "off") {
+            state.optedOut = true;
+            std::ofstream(path) << keepsake::support::serialise(state);
+            std::cout << "Off. The support hint will not be shown again.\n";
+        } else if (arg == "on") {
+            state.optedOut = false;
+            std::ofstream(path) << keepsake::support::serialise(state);
+            std::cout << "On.\n";
+        } else {
+            std::cerr << "Usage: keepsake support on|off\n";
+            return 1;
+        }
+        return 0;
+    }
     if (command == "seeds") {
         // Debug surface for the documented derivation (#10): the exact
         // inputs and outputs of identity::deriveSeed(), so a bug report can
@@ -295,6 +321,7 @@ int main(int argc, char **argv) {
         return 1;
     }
 
+    keepsake::support::maybeShow(std::cerr, isatty(0) && isatty(1), std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count(), keepsake::support::stateFilePath());
     std::string signedInDid;
     std::unique_ptr<keepsake::sync::RecordStore> store =
         openRecordStore(forceOffline, signedInDid);
