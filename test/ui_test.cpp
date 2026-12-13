@@ -514,6 +514,31 @@ int main() {
         CHECK(player.itemCount("rusty_dagger") == 0);
     }
 
+    // Talking the Nameless Thing down records how it ended, and the
+    // Watcher answers to it the next time you speak.
+    {
+        keepsake::world::World world = keepsake::world::World::createDefault();
+        Character player;
+        Progress progress;
+        progress.location = "abyss";
+        RecordingStore store;
+
+        std::istringstream in("talk nameless_thing\n1\n1\n1\nquit\n");
+        std::ostringstream out;
+        keepsake::ui::run(world, player, progress, store, in, out);
+        CHECK(keepsake::quest::hasFlag(progress, "ending.talked"));
+        CHECK(store.achievements.size() == 1);
+
+        keepsake::world::World world2 = keepsake::world::World::createDefault();
+        Progress later = progress;
+        later.location = "courtyard";
+        world2.reconcile(later);
+        std::istringstream in2("talk watcher\n3\nquit\n");
+        std::ostringstream out2;
+        keepsake::ui::run(world2, player, later, store, in2, out2);
+        CHECK(out2.str().find("his back to it") != std::string::npos);
+    }
+
     std::cout << "ui_test " << (g_failures ? "FAILED" : "OK") << "\n";
     return g_failures ? 1 : 0;
 }
