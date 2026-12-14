@@ -14,25 +14,25 @@ namespace keepsake::dialogue {
 struct Option {
     std::string text;
     // Empty means this option ends the dialogue.
-    std::string nextNodeId;
+    std::string nextNodeId{};
     // Empty means no flag is set.
-    std::string setFlag;
+    std::string setFlag{};
     // Empty means no item is given.
-    std::string giveItemId;
+    std::string giveItemId{};
     // Empty means the option is always offered (the common case); otherwise
     // the option only appears while this quest flag is set. The one flag a
     // player can set outside a dialogue is the locket's — see
     // ui::terminal's `use silver locket` — which is what lets the abyss
     // acknowledge what the locket holds.
-    std::string requireFlag;
+    std::string requireFlag{};
     // Empty means no restriction; otherwise the option is retired once
     // this flag is set (a topic already heard, a question answered by
     // later events).
-    std::string forbidFlag;
+    std::string forbidFlag{};
     // Further flags set when the option is chosen, beyond `setFlag`.
     // `setFlag` alone drives the one-time item grant, so flags that only
     // record that a topic was heard or how something ended live here.
-    std::vector<std::string> extraFlags;
+    std::vector<std::string> extraFlags{};
 };
 
 struct Node {
@@ -44,9 +44,9 @@ struct Node {
 // Where a conversation opens when the player's progress says it should open
 // somewhere other than the default. The first variant whose flags hold wins.
 struct StartVariant {
-    std::string requireFlag;
-    std::string forbidFlag;
-    std::string nodeId;
+    std::string requireFlag{};
+    std::string forbidFlag{};
+    std::string nodeId{};
 };
 
 struct Tree {

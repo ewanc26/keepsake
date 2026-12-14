@@ -180,8 +180,7 @@ const std::vector<NpcDef> &npcRegistry() {
                   "say she cut her tablet in two and gave the halves "
                   "to the dead, and told them never to meet.\"",
                   {
-                      topic("I will bring them together.", "hub", "", "",
-                            {"watcher.edda_blessing"}),
+                      topic("I will bring them together.", "hub"),
                       topic("Should it be left alone?", "edda_leave"),
                   }},
                  {"edda_leave",
