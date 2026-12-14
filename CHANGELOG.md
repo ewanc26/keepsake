@@ -31,7 +31,9 @@ stamped into every build (see CMakeLists.txt's generated
   `examine`, new lore notes, and an identity-tied keepsake whose last line
   is derived from the character's pinned worldSeed.
 - **Combat detail**: enemy descriptions through `examine`, and a telegraphed
-  heavy blow every third round that your defence counts double against.
+  heavy blow every third round. It hits with half again the enemy's attack,
+  but you see it coming and brace, which takes half your defence off the
+  damage.
 - **Ambient events**: kills that complete no quest are announced as
   `enemyDefeated`, and the first successful `search` in a room as
   `secretFound` (plain finds only), in addition to `questCompleted`. The
