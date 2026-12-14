@@ -19,7 +19,7 @@ A text-based RPG in C++ where your AT Protocol DID is the save file.
 The local game (eighteen rooms across the keep, including its watchtower
 and a vestry hidden behind the chapel altar, the crypt beneath it with its
 Wall of Names, a side-passage spider den, and a final descent into the
-Abyss; two NPCs; five enemies plus three bosses; three linked quests, one
+Abyss; two NPCs; four enemies plus three bosses; three linked quests, one
 side quest and one secret side quest) is fully playable offline.
 The last boss, the Nameless Thing, can be talked down instead of fought:
 its dialogue tree resolves that quest and hands over its reward peacefully,
@@ -142,7 +142,7 @@ In-game commands:
 |---|---|
 | `look` | Describe the current location |
 | `examine <thing>` / `x` | Look closely at a detail of the room, an item, an NPC or an enemy |
-| `search` | Search the room for something hidden; each room's find turns up once |
+| `search` | Search the room for something hidden; some rooms hide a find, and each turns up once |
 | `go <direction>` | Move through an exit (e.g. `go north`) |
 | `take <item>` | Pick up an item from the current location |
 | `use <item>` | Consume or apply an item from your inventory |
