@@ -38,7 +38,8 @@ stamped into every build (see CMakeLists.txt's generated
   `enemyDefeated`, and the first successful `search` in a room as
   `secretFound` (plain finds only), in addition to `questCompleted`. The
   secret quest's completion goes out as a bare `questCompleted` with no
-  room and no achievement, so nothing public names it or where it is.
+  room and no achievement, so the broadcast events do not name it or say
+  where it is. The progress record still carries its flags.
 
 ## 0.4.0 - 2026-11-23
 
