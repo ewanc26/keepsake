@@ -477,8 +477,18 @@ int main() {
               std::string::npos);
         // The keepsake is identity-tied, from the pinned worldSeed.
         CHECK(text.find("characters 012345") != std::string::npos);
-        CHECK(store.achievements.size() == 1);
-        CHECK(store.achievements[0] == "the_struck_name");
+        // Finishing a secret quest broadcasts no achievement, and its
+        // completion note carries no room: nothing on the firehose points
+        // at the vestry or the Wall of Names.
+        CHECK(store.achievements.empty());
+        bool bareCompletion = false;
+        for (const auto &event : store.events) {
+            if (event == "questCompleted@") bareCompletion = true;
+            CHECK(event.find("vestry") == std::string::npos);
+            CHECK(event.find("names_wall") == std::string::npos);
+            CHECK(event.find("the_struck_name") == std::string::npos);
+        }
+        CHECK(bareCompletion);
     }
     {
         // Before it is found, the secret quest is not listed.

@@ -188,8 +188,16 @@ bool broadcastNewlyCompleted(const QuestFlagSnapshot &before,
         // Broadcasts nothing when signed out — RecordStore's default
         // implementation of these is a no-op.
         if (!wasComplete && quest::hasFlag(progress, q.completeFlag)) {
-            store.recordAchievement(q.id, q.name);
-            store.recordEvent("questCompleted", locationId, cause);
+            if (q.secret) {
+                // A secret quest's id, name, room and cause would each
+                // give it away on the firehose, so its completion goes
+                // out as a bare note with no achievement and no place.
+                store.recordEvent("questCompleted", "",
+                                  "Something long undone was put right.");
+            } else {
+                store.recordAchievement(q.id, q.name);
+                store.recordEvent("questCompleted", locationId, cause);
+            }
             any = true;
         }
     }
@@ -438,9 +446,10 @@ void run(world::World &world, entity::Character &player,
                            "your pocket, you take a rubbing of the name. "
                            "(You now have a name rubbing.)\n";
                     world.reconcile(progress);
+                    // Secret: broadcastNewlyCompleted drops the room and
+                    // this cause, so neither reaches the firehose.
                     broadcastNewlyCompleted(before, progress, store,
-                                            current->id,
-                                            "A struck name was set back.");
+                                            current->id, "");
                 } else {
                     out << "The slate is heavy and exact. It wants a "
                            "groove of its own size, and there is none "
