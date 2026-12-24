@@ -295,7 +295,7 @@ void openExitOnce(Location &loc, const Exit &exit) {
 
 namespace {
 
-// -- Seeded PRNG ------------------------------------------------------------
+// Seeded PRNG
 //
 // FNV-1a over the seed, stirred through splitmix64. No <random> machinery:
 // every platform and standard-library build must derive the exact same

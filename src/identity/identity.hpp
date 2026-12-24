@@ -30,7 +30,6 @@ std::string key();
 // versioned KDF is the documented rule.
 std::string hash();
 
-// ---------------------------------------------------------------------------
 // Identity derivation (#10)
 //
 // The worldSeed is the documented, versioned derivation
@@ -46,7 +45,6 @@ std::string hash();
 // a different world. Characters record the version that produced their seed
 // (Character::derivationVersion), so an old world remains attributable after
 // the derivation moves on.
-// ---------------------------------------------------------------------------
 
 // Version 1: SHA-256(be64(1) || key || aspect), lowercase hex. Version 0 is
 // reserved for the legacy FNV-1a identity hash that predates this rule; it is

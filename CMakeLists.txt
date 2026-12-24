@@ -47,7 +47,6 @@ set(KEEPSAKE_SOURCES
 # access, and are always registered regardless of KEEPSAKE_WITH_WOLFRAM.
 enable_testing()
 
-# ===========================================================================
 # Build identifiers (see AGENTS.md: "a release must never ship without build
 # identifiers present"). The project version and a build id are stamped at
 # configure time into a generated version.hpp every target and test can
@@ -57,7 +56,6 @@ enable_testing()
 # an untagged, unintercepted local build still carries one. Git missing
 # entirely (an exported tarball) degrades to the literal "unknown", which
 # the changeset policy says should be replaced by the release tag.
-# ===========================================================================
 find_package(Git QUIET)
 set(KEEPSAKE_GIT_SHA "unknown")
 if(GIT_FOUND)
